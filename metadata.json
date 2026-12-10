@@ -1,0 +1,6 @@
+{
+  "name": "SykeAjo — Pyöräilyn sykemittari",
+  "description": "Korkeakontrastinen Web Bluetooth -sykemittari ja sykealueopas pyörän ohjaustankoon.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
