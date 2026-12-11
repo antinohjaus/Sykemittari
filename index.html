@@ -1,25 +1,2184 @@
 <!doctype html>
 <html lang="fi">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#000000" />
-    <title>SykeAjo — Pyöräilyn sykemittari</title>
-    <meta name="description" content="Korkeakontrastinen Web Bluetooth -sykemittari ja sykealueopas pyörän ohjaustankoon." />
-    <meta property="og:title" content="SykeAjo — Pyöräilyn sykemittari" />
-    <meta property="og:description" content="Korkeakontrastinen Web Bluetooth -sykemittari ja sykealueopas pyörän ohjaustankoon." />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
-  </head>
-  <body class="bg-black text-white antialiased selection:bg-white selection:text-black">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
-</html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SykeAjo" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <title>SykeAjo — Pyöräilyn sykemittari</title>
+  <meta name="description" content="Korkeakontrastinen Web Bluetooth -sykemittari ja sykealueopas pyörän ohjaustankoon." />
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0a0a0a;
+      --surface-2: #141417;
+      --border: #27272a;
+      --border-strong: #52525b;
+      --text: #ffffff;
+      --muted: #a1a1aa;
+      --dim: #71717a;
+      --accent: #27272a;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-display: "Arial Narrow", "Roboto Condensed", system-ui, -apple-system, sans-serif;
+    }
 
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      overscroll-behavior: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Main Frame */
+    .app-shell {
+      min-height: 100dvh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 6px solid var(--accent);
+      background-color: #000000;
+      transition: border-color 150ms ease;
+    }
+
+    /* Header */
+    .top-stripe {
+      width: 100%;
+      height: 10px;
+      background-color: var(--accent);
+      transition: background-color 150ms ease;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      border-bottom: 1px solid #27272a;
+    }
+
+    .status-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .conn-label {
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sep {
+      color: #52525b;
+    }
+
+    .wake-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      min-height: 48px;
+      min-width: 48px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 12px;
+      border: 2px solid #52525b;
+      background-color: #18181b;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      transition: transform 100ms ease, background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.muted {
+      background-color: #000000;
+      border-color: #27272a;
+      color: #71717a;
+    }
+
+    .icon-btn-label {
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      .icon-btn-label {
+        display: inline;
+      }
+    }
+
+    /* Main Telemetry Area */
+    .main-stage {
+      flex: 1;
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .notice-banner {
+      width: 100%;
+      max-width: 580px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .notice-error {
+      background-color: rgba(127, 29, 29, 0.85);
+      border: 2px solid #ef4444;
+      color: #fee2e2;
+    }
+
+    .notice-warn {
+      background-color: rgba(120, 53, 15, 0.85);
+      border: 2px solid #fbbf24;
+      color: #fef3c7;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .notice-close {
+      min-height: 36px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 8px;
+      background-color: #7f1d1d;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    /* Zone Badge */
+    .zone-header-wrap {
+      width: 100%;
+      text-align: center;
+    }
+
+    .zone-banner {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px 12px;
+      padding: 10px 20px;
+      border-radius: 16px;
+      background-color: var(--accent);
+      color: #000000;
+    }
+
+    .zone-banner-short {
+      font-family: var(--font-display);
+      font-size: clamp(1.75rem, 5vw, 2.35rem);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.01em;
+    }
+
+    .zone-banner-sep {
+      font-size: 1.5rem;
+      font-weight: 900;
+      line-height: 1;
+      display: none;
+    }
+
+    @media (min-width: 560px) {
+      .zone-banner-sep {
+        display: inline;
+      }
+    }
+
+    .zone-banner-name {
+      font-size: clamp(1rem, 3.2vw, 1.4rem);
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      line-height: 1.1;
+    }
+
+    .idle-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 4.5vw, 2rem);
+      font-weight: 800;
+      color: #d4d4d8;
+      letter-spacing: 0.03em;
+    }
+
+    .idle-sub {
+      margin-top: 4px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #71717a;
+    }
+
+    /* Target Alert Banner */
+    .target-alert-wrap {
+      width: 100%;
+      max-width: 580px;
+    }
+
+    .target-alert {
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      color: #000000;
+    }
+
+    .target-alert.too-low {
+      background-color: #00b4ff;
+    }
+
+    .target-alert.too-high {
+      background-color: #ff453a;
+    }
+
+    .target-alert-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.4rem, 4.5vw, 1.9rem);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.01em;
+    }
+
+    .target-alert-sub {
+      margin-top: 3px;
+      font-size: 13px;
+      font-weight: 800;
+      opacity: 0.9;
+    }
+
+    .target-in-zone {
+      width: 100%;
+      padding: 9px 16px;
+      border-radius: 12px;
+      border: 2px solid #3f3f46;
+      background-color: #09090b;
+      color: #f4f4f5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    /* Giant BPM */
+    .bpm-wrap {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 10px;
+      user-select: none;
+      margin: 4px 0;
+    }
+
+    .bpm-value {
+      font-family: var(--font-display);
+      font-size: clamp(7.5rem, 32vw, 15.5rem);
+      font-weight: 900;
+      line-height: 0.82;
+      letter-spacing: -0.03em;
+      color: #52525b;
+      transition: color 150ms ease;
+    }
+
+    .bpm-unit {
+      font-family: var(--font-display);
+      font-size: clamp(1.75rem, 5.5vw, 3rem);
+      font-weight: 800;
+      color: #a1a1aa;
+      letter-spacing: 0.05em;
+    }
+
+    /* Horizontal Progress & 5-Zone Strip */
+    .gauge-section {
+      width: 100%;
+      max-width: 580px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .gauge-labels {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 800;
+      color: #d4d4d8;
+      margin-bottom: 6px;
+    }
+
+    .gauge-mid-label {
+      font-size: 13px;
+      color: #a1a1aa;
+    }
+
+    .gauge-track {
+      position: relative;
+      width: 100%;
+      height: 30px;
+      background-color: #09090b;
+      border: 2px solid #3f3f46;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .gauge-fill {
+      height: 100%;
+      width: 0%;
+      background-color: #3f3f46;
+      transition: width 200ms ease-out, background-color 150ms ease;
+    }
+
+    .gauge-needle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      background-color: #ffffff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.95);
+      transition: left 200ms ease-out;
+    }
+
+    .zones-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .zone-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 4px;
+      border-radius: 10px;
+      border: 2px solid #3f3f46;
+      background-color: #09090b;
+      opacity: 0.45;
+      transition: transform 150ms ease, opacity 150ms ease, background-color 150ms ease;
+    }
+
+    .zone-chip.active {
+      opacity: 1;
+      transform: scale(1.03);
+      color: #000000;
+    }
+
+    .zone-chip-id {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .zone-chip-range {
+      font-size: 11px;
+      font-weight: 800;
+      margin-top: 2px;
+      line-height: 1.1;
+    }
+
+    /* Simulator Box */
+    .sim-box {
+      width: 100%;
+      max-width: 580px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background-color: #09090b;
+      border: 2px solid #00e676;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sim-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .sim-close-btn {
+      padding: 4px 10px;
+      border: none;
+      border-radius: 8px;
+      background-color: #27272a;
+      color: #e4e4e7;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .sim-slider {
+      width: 100%;
+      height: 32px;
+      accent-color: #00e676;
+      cursor: pointer;
+    }
+
+    /* Bottom Control Deck */
+    .bottom-deck {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 8px 16px 16px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 768px) {
+      .bottom-deck {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .target-control {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px;
+      border-radius: 16px;
+      background-color: #09090b;
+      border: 2px solid #3f3f46;
+    }
+
+    .step-btn {
+      min-height: 60px;
+      min-width: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background-color: #18181b;
+      border: 1px solid #3f3f46;
+      color: #ffffff;
+      font-size: 28px;
+      font-weight: 900;
+      transition: transform 100ms ease, background-color 150ms ease;
+    }
+
+    .step-btn:active:not(:disabled) {
+      transform: scale(0.95);
+      background-color: #27272a;
+    }
+
+    .target-info {
+      flex: 1;
+      text-align: center;
+      min-width: 0;
+      padding: 0 6px;
+    }
+
+    .target-caption {
+      font-size: 12px;
+      font-weight: 700;
+      color: #a1a1aa;
+    }
+
+    .target-value {
+      font-size: 20px;
+      font-weight: 900;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .target-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: #d4d4d8;
+    }
+
+    .bt-btn {
+      min-height: 76px;
+      width: 100%;
+      padding: 12px 20px;
+      border-radius: 16px;
+      border: 2px solid #ffffff;
+      background-color: #ffffff;
+      color: #000000;
+      font-size: 18px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      transition: transform 100ms ease, background-color 150ms ease, color 150ms ease;
+    }
+
+    .bt-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .bt-btn.connected {
+      background-color: #09090b;
+      border-color: #52525b;
+      color: #ffffff;
+    }
+
+    .bt-btn.connecting {
+      background-color: #27272a;
+      border-color: #52525b;
+      color: #d4d4d8;
+      cursor: wait;
+    }
+
+    .bt-btn-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Settings Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background-color: rgba(0, 0, 0, 0.88);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 560px;
+      max-height: 92dvh;
+      display: flex;
+      flex-direction: column;
+      background-color: #0a0a0a;
+      border: 2px solid #3f3f46;
+      border-radius: 24px 24px 0 0;
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      .modal-panel {
+        border-radius: 18px;
+      }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid #27272a;
+      flex-shrink: 0;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .modal-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .modal-divider {
+      border: none;
+      border-top: 1px solid #27272a;
+      margin: 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      color: #e4e4e7;
+    }
+
+    .section-hint {
+      font-size: 12px;
+      color: #a1a1aa;
+    }
+
+    .maxhr-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mini-step-btn {
+      min-height: 48px;
+      min-width: 48px;
+      border-radius: 12px;
+      background-color: #18181b;
+      border: 1px solid #3f3f46;
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .num-input {
+      width: 90px;
+      min-height: 48px;
+      text-align: center;
+      font-size: 22px;
+      font-weight: 800;
+      background-color: #000000;
+      border: 2px solid #52525b;
+      border-radius: 12px;
+      color: #ffffff;
+    }
+
+    .num-input:focus {
+      outline: none;
+      border-color: #ffffff;
+    }
+
+    .calc-btn {
+      flex: 1;
+      min-height: 48px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 12px;
+      background-color: #ffffff;
+      color: #000000;
+      font-size: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .zone-edit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .zone-edit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background-color: #000000;
+      border: 1px solid #27272a;
+    }
+
+    .zone-edit-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .zone-swatch {
+      width: 14px;
+      height: 38px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+
+    .zone-edit-name {
+      font-size: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .zone-edit-range {
+      font-size: 12px;
+      color: #a1a1aa;
+      font-weight: 600;
+    }
+
+    .zone-edit-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .zone-edit-right label {
+      font-size: 12px;
+      color: #a1a1aa;
+    }
+
+    .zone-input {
+      width: 78px;
+      min-height: 44px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 800;
+      background-color: #09090b;
+      border: 2px solid #52525b;
+      border-radius: 10px;
+    }
+
+    .zone-input:focus {
+      outline: none;
+    }
+
+    .setting-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background-color: #000000;
+      border: 1px solid #27272a;
+    }
+
+    .setting-card-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .setting-card-sub {
+      font-size: 12px;
+      color: #a1a1aa;
+      margin-top: 2px;
+    }
+
+    .toggle-pill {
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 1px solid #3f3f46;
+      background-color: #18181b;
+      font-size: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .toggle-pill.on {
+      background-color: #ffffff;
+      color: #000000;
+      border-color: #ffffff;
+    }
+
+    .toggle-pill.sim-on {
+      background-color: #00e676;
+      color: #000000;
+      border-color: #00e676;
+    }
+
+    .interval-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .interval-btn {
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid #27272a;
+      background-color: #18181b;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .interval-btn.active {
+      background-color: #ffffff;
+      color: #000000;
+      border-color: #ffffff;
+    }
+
+    .test-audio-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .test-audio-btn {
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid #3f3f46;
+      background-color: #18181b;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .validation-error {
+      padding: 12px;
+      border-radius: 10px;
+      background-color: rgba(127, 29, 29, 0.75);
+      border: 1px solid #ef4444;
+      color: #fecaca;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 20px;
+      border-top: 1px solid #27272a;
+      background-color: #0a0a0a;
+      flex-shrink: 0;
+    }
+
+    .reset-btn {
+      min-height: 52px;
+      padding: 0 16px;
+      border-radius: 12px;
+      background-color: #18181b;
+      border: 1px solid #3f3f46;
+      font-size: 14px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .save-btn {
+      flex: 1;
+      min-height: 52px;
+      padding: 0 20px;
+      border: none;
+      border-radius: 12px;
+      background-color: #ffffff;
+      color: #000000;
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    .install-btn {
+      min-height: 48px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 12px;
+      border: 2px solid #00e676;
+      background-color: #00e676;
+      color: #000000;
+      font-size: 14px;
+      font-weight: 900;
+      white-space: nowrap;
+      transition: transform 100ms ease, background-color 150ms ease;
+    }
+
+    .install-btn:active {
+      transform: scale(0.95);
+    }
+
+    .offline-tag {
+      color: #ffb800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ios-guide-steps {
+      margin: 0;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #e4e4e7;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="appShell" class="app-shell">
+    <!-- Top Accent & Bar -->
+    <header>
+      <div class="top-stripe" aria-hidden="true"></div>
+      <div class="top-bar">
+        <div class="status-meta">
+          <span id="connLabel" class="conn-label">EI YHTEYTTÄ</span>
+          <span id="wakeSep" class="sep hidden" aria-hidden="true">·</span>
+          <span id="wakeLabel" class="wake-label hidden" title="Näyttö pidetään päällä ajon aikana">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <span id="wakeText">Näyttö</span>
+          </span>
+          <span id="offlineSep" class="sep hidden" aria-hidden="true">·</span>
+          <span id="offlineLabel" class="offline-tag hidden">Offline</span>
+        </div>
+
+        <div class="top-actions">
+          <button id="installBtn" type="button" class="install-btn hidden" aria-label="Asenna sovellus">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Asenna</span>
+          </button>
+          <button id="soundToggleBtn" type="button" class="icon-btn" aria-label="Mykistä äänimerkit" aria-pressed="true">
+            <span id="soundIconWrap"></span>
+            <span id="soundBtnText" class="icon-btn-label">Ääni</span>
+          </button>
+          <button id="openSettingsBtn" type="button" class="icon-btn" aria-label="Avaa sykealueiden asetukset">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Telemetry Stage -->
+    <main class="main-stage">
+      <div id="errorBanner" class="notice-banner notice-error hidden" role="alert">
+        <span id="errorText"></span>
+        <button id="errorCloseBtn" type="button" class="notice-close">OK</button>
+      </div>
+
+      <div id="contactWarn" class="notice-banner notice-warn hidden">
+        Anturin ihokontakti heikko — tarkista sykevyö
+      </div>
+
+      <!-- Zone Title Above BPM -->
+      <div id="zoneHeaderWrap" class="zone-header-wrap"></div>
+
+      <!-- Target Alert Arrow / Status -->
+      <div id="targetAlertWrap" class="target-alert-wrap hidden"></div>
+
+      <!-- Giant BPM -->
+      <div class="bpm-wrap">
+        <span id="bpmValue" class="bpm-value tabular">--</span>
+        <span class="bpm-unit">BPM</span>
+      </div>
+
+      <!-- Horizontal Progress Bar + 5-Zone Context -->
+      <section class="gauge-section" aria-label="Sykealueen etenemispalkki">
+        <div>
+          <div class="gauge-labels tabular">
+            <span id="gaugeMin">—</span>
+            <span id="gaugeMid" class="gauge-mid-label">Ei aktiivista aluetta</span>
+            <span id="gaugeMax">—</span>
+          </div>
+          <div class="gauge-track">
+            <div id="gaugeFill" class="gauge-fill"></div>
+            <div id="gaugeNeedle" class="gauge-needle hidden" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div id="zonesStrip" class="zones-strip"></div>
+      </section>
+
+      <!-- Simulator Box (only visible when toggled in Settings) -->
+      <div id="simBox" class="sim-box hidden">
+        <div class="sim-header">
+          <span style="color: #00e676">Testitila: Simuloi sykettä</span>
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span id="simBpmText" class="tabular">134 BPM</span>
+            <button id="simCloseBtn" type="button" class="sim-close-btn">Sulje</button>
+          </div>
+        </div>
+        <input id="simSlider" type="range" min="70" max="200" value="134" class="sim-slider" aria-label="Simuloitu syke BPM" />
+      </div>
+    </main>
+
+    <!-- Bottom Handlebar Controls -->
+    <footer class="bottom-deck">
+      <div class="target-control" role="group" aria-label="Tavoitealueen valinta">
+        <button id="targetDecBtn" type="button" class="step-btn" aria-label="Pienennä tavoitealuetta">−</button>
+        <div class="target-info">
+          <div class="target-caption">Tavoitealue</div>
+          <div id="targetValueText" class="target-value">Ei tavoitetta</div>
+          <div id="targetRangeText" class="target-sub tabular hidden"></div>
+        </div>
+        <button id="targetIncBtn" type="button" class="step-btn" aria-label="Suurenna tavoitealuetta">+</button>
+      </div>
+
+      <button id="btConnectBtn" type="button" class="bt-btn">
+        <span id="btIconWrap"></span>
+        <span id="btBtnText" class="bt-btn-text">Yhdistä sykeanturi (Bluetooth)</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="settingsTitle" class="modal-title">Sykealueiden asetukset</h2>
+        <button id="closeSettingsBtn" type="button" class="icon-btn" aria-label="Sulje asetukset">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Max HR -->
+        <section>
+          <div class="section-head">
+            <label for="maxHrInput" class="section-title">Maksimisyke (BPM)</label>
+            <span class="section-hint">Laskee 5 alueen rajat (60–100 %)</span>
+          </div>
+          <div class="maxhr-row">
+            <button id="maxHrDecBtn" type="button" class="mini-step-btn" aria-label="Vähennä maksimisykettä">−</button>
+            <input id="maxHrInput" type="number" inputmode="numeric" min="120" max="230" class="num-input tabular" />
+            <button id="maxHrIncBtn" type="button" class="mini-step-btn" aria-label="Lisää maksimisykettä">+</button>
+            <button id="recalcBtn" type="button" class="calc-btn">Laske rajat</button>
+          </div>
+        </section>
+
+        <hr class="modal-divider" />
+
+        <!-- Direct 5-zone bounds -->
+        <section>
+          <div class="section-head">
+            <h3 class="section-title">Sykealueiden ylärajat (BPM)</h3>
+            <span class="section-hint">Muokkaa suoraan tarvittaessa</span>
+          </div>
+          <div id="zoneEditList" class="zone-edit-list"></div>
+          <div id="validationError" class="validation-error hidden" role="alert" style="margin-top: 10px"></div>
+        </section>
+
+        <hr class="modal-divider" />
+
+        <!-- Audio settings -->
+        <section style="display: flex; flex-direction: column; gap: 10px">
+          <h3 class="section-title">Tavoitealueen äänimerkit</h3>
+
+          <div class="setting-card">
+            <div>
+              <div class="setting-card-title">Äänimerkki käytössä</div>
+              <div class="setting-card-sub">Soittaa merkkiäänen kun syke karkaa tavoitealueelta</div>
+            </div>
+            <button id="modalSoundToggle" type="button" class="toggle-pill">Päällä</button>
+          </div>
+
+          <div class="setting-card">
+            <span class="setting-card-title">Hälytysväli</span>
+            <div id="intervalGroup" class="interval-group">
+              <button type="button" class="interval-btn" data-sec="2">2s</button>
+              <button type="button" class="interval-btn" data-sec="4">4s</button>
+              <button type="button" class="interval-btn" data-sec="8">8s</button>
+              <button type="button" class="interval-btn" data-sec="15">15s</button>
+            </div>
+          </div>
+
+          <div class="test-audio-grid">
+            <button id="testLowBtn" type="button" class="test-audio-btn">Testaa: Liian matala</button>
+            <button id="testHighBtn" type="button" class="test-audio-btn">Testaa: Liian korkea</button>
+          </div>
+        </section>
+
+        <hr class="modal-divider" />
+
+        <!-- Indoor simulator toggle -->
+        <section class="setting-card">
+          <div>
+            <div class="setting-card-title">Testitila (simuloi sykettä)</div>
+            <div class="setting-card-sub">Kokeile värejä ja hälytyksiä ilman Bluetooth-anturia</div>
+          </div>
+          <button id="modalSimToggle" type="button" class="toggle-pill">Käynnistä</button>
+        </section>
+
+        <hr class="modal-divider" />
+
+        <!-- PWA Install status & action -->
+        <section class="setting-card">
+          <div>
+            <div class="setting-card-title">Asennettava sovellus (PWA)</div>
+            <div id="modalInstallSub" class="setting-card-sub">Toimii aloitusnäytöltä ilman selainpalkkia ja ilman verkkoa</div>
+          </div>
+          <button id="modalInstallBtn" type="button" class="toggle-pill sim-on">Asenna</button>
+        </section>
+      </div>
+
+      <div class="modal-footer">
+        <button id="resetSettingsBtn" type="button" class="reset-btn">Oletukset</button>
+        <button id="saveSettingsBtn" type="button" class="save-btn">Tallenna asetukset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- iOS Install Guide Modal -->
+  <div id="iosGuideModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="iosGuideTitle">
+    <div class="modal-panel" style="max-width: 440px">
+      <div class="modal-header">
+        <h2 id="iosGuideTitle" class="modal-title">Asenna iPhoneen / iPadiin</h2>
+        <button id="closeIosGuideBtn" type="button" class="icon-btn" aria-label="Sulje asennusohje">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <ol class="ios-guide-steps">
+          <li>Napauta <strong>Jaa</strong>-painiketta (neliö ja nuoli ylöspäin) selaimen työkalupalkissa.</li>
+          <li>Vieritä valikkoa alaspäin ja napauta <strong>Lisää Koti-valikkoon</strong>.</li>
+          <li>Vahvista painamalla <strong>Lisää</strong> oikeasta yläkulmasta.</li>
+        </ol>
+      </div>
+      <div class="modal-footer">
+        <button id="iosGuideOkBtn" type="button" class="save-btn">Selvä</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var ZONE_IDS = [1, 2, 3, 4, 5];
+      var ZONE_META = {
+        1: { id: 1, short: 'ALUE 1', name: 'PALAUTTAVA', color: '#D4D4D8' },
+        2: { id: 2, short: 'ALUE 2', name: 'PK1 · PERUSKESTÄVYYS', color: '#00B4FF' },
+        3: { id: 3, short: 'ALUE 3', name: 'PK2 · AEROBINEN', color: '#00E676' },
+        4: { id: 4, short: 'ALUE 4', name: 'VK · VAUHTIKESTÄVYYS', color: '#FFB800' },
+        5: { id: 5, short: 'ALUE 5', name: 'MK · MAKSIMIKESTÄVYYS', color: '#FF453A' }
+      };
+
+      var SETTINGS_KEY = 'sykeajo_settings_v1';
+      var TARGET_KEY = 'sykeajo_target_zone_v1';
+
+      function calcBoundsFromMax(maxHr) {
+        var c = Math.max(120, Math.min(230, Math.round(maxHr || 190)));
+        return {
+          z1Max: Math.round(c * 0.6),
+          z2Max: Math.round(c * 0.7),
+          z3Max: Math.round(c * 0.8),
+          z4Max: Math.round(c * 0.9),
+          z5Max: c
+        };
+      }
+
+      var DEFAULT_SETTINGS = {
+        maxHr: 190,
+        bounds: calcBoundsFromMax(190),
+        soundEnabled: true,
+        alertIntervalSec: 4
+      };
+
+      function loadSettings() {
+        try {
+          var raw = localStorage.getItem(SETTINGS_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+          var p = JSON.parse(raw);
+          if (!p || !p.bounds) return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+          var b = p.bounds;
+          if (
+            typeof b.z1Max !== 'number' || typeof b.z2Max !== 'number' ||
+            typeof b.z3Max !== 'number' || typeof b.z4Max !== 'number' ||
+            typeof b.z5Max !== 'number' ||
+            !(b.z1Max < b.z2Max && b.z2Max < b.z3Max && b.z3Max < b.z4Max && b.z4Max < b.z5Max)
+          ) {
+            return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+          }
+          return {
+            maxHr: typeof p.maxHr === 'number' ? p.maxHr : b.z5Max,
+            bounds: { z1Max: b.z1Max, z2Max: b.z2Max, z3Max: b.z3Max, z4Max: b.z4Max, z5Max: b.z5Max },
+            soundEnabled: typeof p.soundEnabled === 'boolean' ? p.soundEnabled : true,
+            alertIntervalSec: typeof p.alertIntervalSec === 'number' && p.alertIntervalSec >= 2 ? p.alertIntervalSec : 4
+          };
+        } catch (e) {
+          return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+        }
+      }
+
+      function saveSettings(s) {
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) {}
+      }
+
+      function loadTargetZone() {
+        try {
+          var raw = localStorage.getItem(TARGET_KEY);
+          if (!raw) return null;
+          var n = Number(raw);
+          return n >= 1 && n <= 5 ? n : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function saveTargetZone(z) {
+        try {
+          if (z === null) localStorage.removeItem(TARGET_KEY);
+          else localStorage.setItem(TARGET_KEY, String(z));
+        } catch (e) {}
+      }
+
+      function getZoneRange(zone, bounds) {
+        if (zone === 1) return { min: Math.max(40, Math.round(bounds.z5Max * 0.4)), max: bounds.z1Max };
+        if (zone === 2) return { min: bounds.z1Max + 1, max: bounds.z2Max };
+        if (zone === 3) return { min: bounds.z2Max + 1, max: bounds.z3Max };
+        if (zone === 4) return { min: bounds.z3Max + 1, max: bounds.z4Max };
+        return { min: bounds.z4Max + 1, max: bounds.z5Max };
+      }
+
+      function getActiveZone(bpm, bounds) {
+        if (bpm <= bounds.z1Max) return 1;
+        if (bpm <= bounds.z2Max) return 2;
+        if (bpm <= bounds.z3Max) return 3;
+        if (bpm <= bounds.z4Max) return 4;
+        return 5;
+      }
+
+      function getZoneProgress(bpm, zone, bounds) {
+        var r = getZoneRange(zone, bounds);
+        var span = Math.max(1, r.max - r.min);
+        var pct = ((bpm - r.min) / span) * 100;
+        return Math.max(0, Math.min(100, pct));
+      }
+
+      function evaluateTarget(bpm, targetZone, bounds) {
+        if (targetZone === null || bpm === null) return { state: 'none' };
+        var r = getZoneRange(targetZone, bounds);
+        if (targetZone === 1) {
+          if (bpm > r.max) return { state: 'too_high', diff: bpm - r.max, range: r };
+          return { state: 'in_zone', range: r };
+        }
+        if (bpm < r.min) return { state: 'too_low', diff: r.min - bpm, range: r };
+        if (targetZone < 5 && bpm > r.max) return { state: 'too_high', diff: bpm - r.max, range: r };
+        return { state: 'in_zone', range: r };
+      }
+
+      // Web Audio API
+      var audioCtx = null;
+      function ensureAudio() {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(function () {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, offset, dur, type, peak) {
+        var ctx = ensureAudio();
+        if (!ctx) return;
+        var now = ctx.currentTime + offset;
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(peak || 0.25, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      function playTooLow() {
+        playTone(587.33, 0, 0.13, 'sine', 0.26);
+        playTone(880.0, 0.16, 0.18, 'sine', 0.3);
+      }
+
+      function playTooHigh() {
+        playTone(1046.5, 0, 0.12, 'square', 0.16);
+        playTone(783.99, 0.14, 0.12, 'square', 0.16);
+        playTone(1046.5, 0.3, 0.16, 'square', 0.18);
+      }
+
+      function playConfirm() {
+        playTone(783.99, 0, 0.09, 'sine', 0.2);
+        playTone(1046.5, 0.1, 0.12, 'sine', 0.22);
+      }
+
+      // App State
+      var settings = loadSettings();
+      var targetZone = loadTargetZone();
+      var isSimulating = false;
+      var simulatedBpm = 134;
+
+      var btSupported = typeof navigator !== 'undefined' && 'bluetooth' in navigator && typeof navigator.bluetooth.requestDevice === 'function';
+      var btStatus = 'disconnected'; // 'disconnected' | 'connecting' | 'connected'
+      var btBpm = null;
+      var btDeviceName = null;
+      var btContact = null;
+      var btError = null;
+      var btDevice = null;
+      var btChar = null;
+
+      var wakeSupported = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
+      var wakeSentinel = null;
+      var wakeActive = false;
+
+      // Audio Alert Loop state
+      var lastAlertAt = 0;
+      var prevAlertState = 'none';
+      var alertTimerId = null;
+
+      // Draft settings for modal
+      var draft = null;
+
+      // PWA Install & Offline state
+      var deferredPrompt = null;
+      var isInstalled = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      var isIOS = /iphone|ipad|ipod/.test((window.navigator.userAgent || '').toLowerCase());
+      var isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+
+      // DOM refs
+      var el = {
+        appShell: document.getElementById('appShell'),
+        connLabel: document.getElementById('connLabel'),
+        wakeSep: document.getElementById('wakeSep'),
+        wakeLabel: document.getElementById('wakeLabel'),
+        wakeText: document.getElementById('wakeText'),
+        offlineSep: document.getElementById('offlineSep'),
+        offlineLabel: document.getElementById('offlineLabel'),
+        installBtn: document.getElementById('installBtn'),
+        soundToggleBtn: document.getElementById('soundToggleBtn'),
+        soundIconWrap: document.getElementById('soundIconWrap'),
+        soundBtnText: document.getElementById('soundBtnText'),
+        openSettingsBtn: document.getElementById('openSettingsBtn'),
+        errorBanner: document.getElementById('errorBanner'),
+        errorText: document.getElementById('errorText'),
+        errorCloseBtn: document.getElementById('errorCloseBtn'),
+        contactWarn: document.getElementById('contactWarn'),
+        zoneHeaderWrap: document.getElementById('zoneHeaderWrap'),
+        targetAlertWrap: document.getElementById('targetAlertWrap'),
+        bpmValue: document.getElementById('bpmValue'),
+        gaugeMin: document.getElementById('gaugeMin'),
+        gaugeMid: document.getElementById('gaugeMid'),
+        gaugeMax: document.getElementById('gaugeMax'),
+        gaugeFill: document.getElementById('gaugeFill'),
+        gaugeNeedle: document.getElementById('gaugeNeedle'),
+        zonesStrip: document.getElementById('zonesStrip'),
+        simBox: document.getElementById('simBox'),
+        simBpmText: document.getElementById('simBpmText'),
+        simSlider: document.getElementById('simSlider'),
+        simCloseBtn: document.getElementById('simCloseBtn'),
+        targetDecBtn: document.getElementById('targetDecBtn'),
+        targetIncBtn: document.getElementById('targetIncBtn'),
+        targetValueText: document.getElementById('targetValueText'),
+        targetRangeText: document.getElementById('targetRangeText'),
+        btConnectBtn: document.getElementById('btConnectBtn'),
+        btIconWrap: document.getElementById('btIconWrap'),
+        btBtnText: document.getElementById('btBtnText'),
+        // Modal
+        settingsModal: document.getElementById('settingsModal'),
+        closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+        maxHrInput: document.getElementById('maxHrInput'),
+        maxHrDecBtn: document.getElementById('maxHrDecBtn'),
+        maxHrIncBtn: document.getElementById('maxHrIncBtn'),
+        recalcBtn: document.getElementById('recalcBtn'),
+        zoneEditList: document.getElementById('zoneEditList'),
+        validationError: document.getElementById('validationError'),
+        modalSoundToggle: document.getElementById('modalSoundToggle'),
+        intervalGroup: document.getElementById('intervalGroup'),
+        testLowBtn: document.getElementById('testLowBtn'),
+        testHighBtn: document.getElementById('testHighBtn'),
+        modalSimToggle: document.getElementById('modalSimToggle'),
+        modalInstallSub: document.getElementById('modalInstallSub'),
+        modalInstallBtn: document.getElementById('modalInstallBtn'),
+        resetSettingsBtn: document.getElementById('resetSettingsBtn'),
+        saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+        iosGuideModal: document.getElementById('iosGuideModal'),
+        closeIosGuideBtn: document.getElementById('closeIosGuideBtn'),
+        iosGuideOkBtn: document.getElementById('iosGuideOkBtn')
+      };
+
+      // SVG Helpers
+      var SVG_VOL_ON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>';
+      var SVG_VOL_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="22" y1="9" x2="16" y2="15"></line><line x1="16" y1="9" x2="22" y2="15"></line></svg>';
+      var SVG_BT = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline></svg>';
+      var SVG_ARROW_UP = '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path></svg>';
+      var SVG_ARROW_DOWN = '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path></svg>';
+      var SVG_CHECK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00E676" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
+      // Screen Wake Lock API
+      function requestWakeLock() {
+        if (!wakeSupported) return;
+        if (document.visibilityState !== 'visible') return;
+        if (wakeSentinel && !wakeSentinel.released) {
+          wakeActive = true;
+          renderTopBar();
+          return;
+        }
+        navigator.wakeLock.request('screen').then(function (sentinel) {
+          wakeSentinel = sentinel;
+          wakeActive = true;
+          sentinel.addEventListener('release', function () {
+            wakeActive = false;
+            renderTopBar();
+          });
+          renderTopBar();
+        }).catch(function () {
+          wakeActive = false;
+          renderTopBar();
+        });
+      }
+
+      if (wakeSupported) {
+        requestWakeLock();
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') requestWakeLock();
+        });
+        window.addEventListener('pointerdown', function () {
+          if (!wakeSentinel || wakeSentinel.released) requestWakeLock();
+        }, { passive: true });
+      }
+
+      // Web Bluetooth API
+      function parseHeartRate(dataView) {
+        var flags = dataView.getUint8(0);
+        var is16Bit = (flags & 0x01) !== 0;
+        var bpm = is16Bit ? dataView.getUint16(1, true) : dataView.getUint8(1);
+        var contactBits = (flags >> 1) & 0x03;
+        var contact = null;
+        if (contactBits === 2) contact = false;
+        else if (contactBits === 3) contact = true;
+        return { bpm: bpm, contact: contact };
+      }
+
+      function onCharacteristicChanged(event) {
+        var value = event.target && event.target.value;
+        if (!value) return;
+        var parsed = parseHeartRate(value);
+        if (parsed.bpm > 0 && parsed.bpm < 260) {
+          btBpm = parsed.bpm;
+        }
+        btContact = parsed.contact;
+        renderAll();
+      }
+
+      function cleanupBtListeners() {
+        if (btChar) {
+          btChar.removeEventListener('characteristicvaluechanged', onCharacteristicChanged);
+          btChar = null;
+        }
+      }
+
+      function onGattDisconnected() {
+        cleanupBtListeners();
+        btStatus = 'disconnected';
+        btBpm = null;
+        btContact = null;
+        renderAll();
+      }
+
+      function disconnectBt() {
+        cleanupBtListeners();
+        if (btDevice) {
+          btDevice.removeEventListener('gattserverdisconnected', onGattDisconnected);
+          if (btDevice.gatt && btDevice.gatt.connected) {
+            btDevice.gatt.disconnect();
+          }
+        }
+        btDevice = null;
+        btStatus = 'disconnected';
+        btBpm = null;
+        btDeviceName = null;
+        btContact = null;
+        renderAll();
+      }
+
+      function connectBt() {
+        if (!btSupported) {
+          btError = 'Web Bluetooth ei ole käytettävissä tässä selaimessa. Käytä Android- tai työpöytä-Chromea / Edgeä (iOS:llä Bluefy-selainta).';
+          renderAll();
+          return;
+        }
+        btError = null;
+        btStatus = 'connecting';
+        renderAll();
+
+        navigator.bluetooth.requestDevice({
+          filters: [{ services: ['heart_rate'] }]
+        }).then(function (device) {
+          btDevice = device;
+          btDeviceName = device.name || 'Sykeanturi';
+          device.addEventListener('gattserverdisconnected', onGattDisconnected);
+          if (!device.gatt) throw new Error('GATT-palvelin ei ole saatavilla.');
+          return device.gatt.connect();
+        }).then(function (server) {
+          return server.getPrimaryService('heart_rate');
+        }).then(function (service) {
+          return service.getCharacteristic('heart_rate_measurement');
+        }).then(function (characteristic) {
+          btChar = characteristic;
+          characteristic.addEventListener('characteristicvaluechanged', onCharacteristicChanged);
+          return characteristic.startNotifications();
+        }).then(function () {
+          btStatus = 'connected';
+          renderAll();
+        }).catch(function (err) {
+          cleanupBtListeners();
+          btStatus = 'disconnected';
+          if (err && err.name === 'NotFoundError') {
+            btError = null;
+          } else if (err && err.name === 'SecurityError') {
+            btError = 'Bluetooth vaatii suojatun HTTPS-yhteyden ja käyttäjän luvan.';
+          } else {
+            btError = err && err.message ? 'Yhteysvirhe: ' + err.message : 'Sykeanturiin yhdistäminen epäonnistui.';
+          }
+          renderAll();
+        });
+      }
+
+      // Audio Alert Loop Management
+      function syncAudioAlertLoop(targetState) {
+        if (alertTimerId !== null) {
+          clearInterval(alertTimerId);
+          alertTimerId = null;
+        }
+
+        if (!settings.soundEnabled || (targetState !== 'too_low' && targetState !== 'too_high')) {
+          prevAlertState = targetState;
+          return;
+        }
+
+        function fire() {
+          var now = Date.now();
+          if (now - lastAlertAt < 1500) return;
+          lastAlertAt = now;
+          if (targetState === 'too_low') playTooLow();
+          else playTooHigh();
+        }
+
+        if (prevAlertState !== targetState) {
+          fire();
+        }
+        prevAlertState = targetState;
+
+        var ms = Math.max(2, settings.alertIntervalSec) * 1000;
+        alertTimerId = setInterval(fire, ms);
+      }
+
+      // Rendering
+      function renderTopBar() {
+        var bpm = isSimulating ? simulatedBpm : btBpm;
+        var activeZ = bpm !== null ? getActiveZone(bpm, settings.bounds) : null;
+        var activeColor = activeZ ? ZONE_META[activeZ].color : '#27272a';
+
+        el.appShell.style.setProperty('--accent', activeColor);
+
+        if (isSimulating) {
+          el.connLabel.textContent = 'TESTITILA';
+        } else if (btStatus === 'connected') {
+          el.connLabel.textContent = btDeviceName || 'SYKEANTURI';
+        } else if (btStatus === 'connecting') {
+          el.connLabel.textContent = 'YHDISTETÄÄN...';
+        } else {
+          el.connLabel.textContent = 'EI YHTEYTTÄ';
+        }
+        el.connLabel.style.color = activeZ ? activeColor : '#a1a1aa';
+
+        if (wakeSupported) {
+          el.wakeSep.classList.remove('hidden');
+          el.wakeLabel.classList.remove('hidden');
+          el.wakeText.textContent = wakeActive ? 'Näyttö päällä' : 'Näyttö';
+        } else {
+          el.wakeSep.classList.add('hidden');
+          el.wakeLabel.classList.add('hidden');
+        }
+
+        if (!isOnline) {
+          el.offlineSep.classList.remove('hidden');
+          el.offlineLabel.classList.remove('hidden');
+        } else {
+          el.offlineSep.classList.add('hidden');
+          el.offlineLabel.classList.add('hidden');
+        }
+
+        if (!isInstalled && (deferredPrompt !== null || isIOS)) {
+          el.installBtn.classList.remove('hidden');
+        } else {
+          el.installBtn.classList.add('hidden');
+        }
+
+        el.soundIconWrap.innerHTML = settings.soundEnabled ? SVG_VOL_ON : SVG_VOL_OFF;
+        el.soundBtnText.textContent = settings.soundEnabled ? 'Ääni' : 'Mykkä';
+        el.soundToggleBtn.setAttribute('aria-pressed', String(settings.soundEnabled));
+        el.soundToggleBtn.setAttribute('aria-label', settings.soundEnabled ? 'Mykistä äänimerkit' : 'Ota äänimerkit käyttöön');
+        if (settings.soundEnabled) el.soundToggleBtn.classList.remove('muted');
+        else el.soundToggleBtn.classList.add('muted');
+      }
+
+      function renderAll() {
+        var bpm = isSimulating ? simulatedBpm : btBpm;
+        var hasReading = bpm !== null;
+        var activeZ = hasReading ? getActiveZone(bpm, settings.bounds) : null;
+        var meta = activeZ ? ZONE_META[activeZ] : null;
+        var activeRange = activeZ ? getZoneRange(activeZ, settings.bounds) : null;
+        var pct = hasReading && activeZ ? getZoneProgress(bpm, activeZ, settings.bounds) : 0;
+        var targetStatus = evaluateTarget(bpm, targetZone, settings.bounds);
+
+        renderTopBar();
+
+        // Errors & contact warning
+        if (btError) {
+          el.errorText.textContent = btError;
+          el.errorBanner.classList.remove('hidden');
+        } else {
+          el.errorBanner.classList.add('hidden');
+        }
+
+        if (btStatus === 'connected' && btContact === false) {
+          el.contactWarn.classList.remove('hidden');
+        } else {
+          el.contactWarn.classList.add('hidden');
+        }
+
+        // Zone Header
+        if (meta) {
+          el.zoneHeaderWrap.innerHTML =
+            '<div class="zone-banner" style="background-color:' + meta.color + ';color:#000000;">' +
+              '<span class="zone-banner-short">' + meta.short + '</span>' +
+              '<span class="zone-banner-sep" aria-hidden="true">–</span>' +
+              '<span class="zone-banner-name">' + meta.name + '</span>' +
+            '</div>';
+        } else {
+          var sub = btSupported
+            ? 'Yhdistä Bluetooth-sykeanturi alla olevasta painikkeesta'
+            : 'Selaimesi ei tue Web Bluetoothia — avaa Chromella (Android/Desktop) tai Bluefyllä (iOS)';
+          var title = btStatus === 'connected' ? 'ODOTETAAN SYKELUKEMAA...' : 'VALMIS AJOON';
+          el.zoneHeaderWrap.innerHTML =
+            '<div class="idle-title">' + title + '</div>' +
+            '<div class="idle-sub">' + sub + '</div>';
+        }
+
+        // Target Alert
+        if (targetZone !== null && hasReading && targetStatus.state !== 'none') {
+          el.targetAlertWrap.classList.remove('hidden');
+          if (targetStatus.state === 'too_low') {
+            el.targetAlertWrap.innerHTML =
+              '<div class="target-alert too-low" role="status">' +
+                SVG_ARROW_UP +
+                '<div style="text-align:left">' +
+                  '<div class="target-alert-title">NOSTA SYKETTÄ (+' + targetStatus.diff + ' BPM)</div>' +
+                  '<div class="target-alert-sub">Tavoite: Alue ' + targetZone + ' (' + targetStatus.range.min + '–' + targetStatus.range.max + ' BPM)</div>' +
+                '</div>' +
+              '</div>';
+          } else if (targetStatus.state === 'too_high') {
+            el.targetAlertWrap.innerHTML =
+              '<div class="target-alert too-high" role="status">' +
+                SVG_ARROW_DOWN +
+                '<div style="text-align:left">' +
+                  '<div class="target-alert-title">LASKE SYKETTÄ (−' + targetStatus.diff + ' BPM)</div>' +
+                  '<div class="target-alert-sub">Tavoite: Alue ' + targetZone + ' (' + targetStatus.range.min + '–' + targetStatus.range.max + ' BPM)</div>' +
+                '</div>' +
+              '</div>';
+          } else {
+            el.targetAlertWrap.innerHTML =
+              '<div class="target-in-zone">' +
+                SVG_CHECK +
+                '<span>Tavoitealueella: Alue ' + targetZone + ' (' + targetStatus.range.min + '–' + targetStatus.range.max + ' BPM)</span>' +
+              '</div>';
+          }
+        } else {
+          el.targetAlertWrap.classList.add('hidden');
+          el.targetAlertWrap.innerHTML = '';
+        }
+
+        syncAudioAlertLoop(targetStatus.state);
+
+        // Giant BPM
+        el.bpmValue.textContent = hasReading ? String(bpm) : '--';
+        el.bpmValue.style.color = meta ? meta.color : '#52525b';
+
+        // Gauge
+        el.gaugeMin.textContent = activeRange ? activeRange.min + ' BPM' : '—';
+        el.gaugeMid.textContent = activeZ ? 'Sijainti alueella ' + activeZ : 'Ei aktiivista aluetta';
+        el.gaugeMax.textContent = activeRange ? activeRange.max + ' BPM' : '—';
+        el.gaugeFill.style.width = (hasReading ? pct : 0) + '%';
+        el.gaugeFill.style.backgroundColor = meta ? meta.color : '#3f3f46';
+        if (hasReading) {
+          el.gaugeNeedle.classList.remove('hidden');
+          el.gaugeNeedle.style.left = 'calc(' + pct + '% - 3px)';
+        } else {
+          el.gaugeNeedle.classList.add('hidden');
+        }
+
+        // 5-Zone Strip
+        var stripHtml = '';
+        for (var i = 0; i < ZONE_IDS.length; i++) {
+          var zId = ZONE_IDS[i];
+          var zm = ZONE_META[zId];
+          var zr = getZoneRange(zId, settings.bounds);
+          var isCurr = activeZ === zId;
+          var isTarg = targetZone === zId;
+          var bg = isCurr ? zm.color : '#09090b';
+          var borderCol = isTarg ? '#ffffff' : zm.color;
+          var textCol = isCurr ? '#000000' : '#ffffff';
+          var rangeStr = zId === 1 ? '≤' + zr.max : zr.min + '–' + zr.max;
+          stripHtml +=
+            '<div class="zone-chip' + (isCurr ? ' active' : '') + '" style="background-color:' + bg + ';border-color:' + borderCol + ';color:' + textCol + ';">' +
+              '<span class="zone-chip-id">Z' + zId + (isTarg ? ' ★' : '') + '</span>' +
+              '<span class="zone-chip-range tabular">' + rangeStr + '</span>' +
+            '</div>';
+        }
+        el.zonesStrip.innerHTML = stripHtml;
+
+        // Simulator
+        if (isSimulating) {
+          el.simBox.classList.remove('hidden');
+          el.simBpmText.textContent = simulatedBpm + ' BPM';
+          el.simSlider.max = String(settings.bounds.z5Max + 5);
+          el.simSlider.value = String(simulatedBpm);
+        } else {
+          el.simBox.classList.add('hidden');
+        }
+
+        // Target Control
+        el.targetDecBtn.disabled = targetZone === null;
+        el.targetIncBtn.disabled = targetZone === 5;
+        if (targetZone !== null) {
+          var tr = getZoneRange(targetZone, settings.bounds);
+          el.targetValueText.textContent = 'Alue ' + targetZone;
+          el.targetValueText.style.color = ZONE_META[targetZone].color;
+          el.targetRangeText.textContent = targetZone === 1 ? '≤ ' + tr.max + ' BPM' : tr.min + '–' + tr.max + ' BPM';
+          el.targetRangeText.classList.remove('hidden');
+        } else {
+          el.targetValueText.textContent = 'Ei tavoitetta';
+          el.targetValueText.style.color = '#ffffff';
+          el.targetRangeText.classList.add('hidden');
+        }
+
+        // Bluetooth Button
+        el.btIconWrap.innerHTML = SVG_BT;
+        el.btConnectBtn.disabled = btStatus === 'connecting';
+        el.btConnectBtn.classList.remove('connected', 'connecting');
+        if (btStatus === 'connected') {
+          el.btConnectBtn.classList.add('connected');
+          el.btIconWrap.style.color = '#00B4FF';
+          el.btBtnText.textContent = 'Katkaise yhteys (' + (btDeviceName || 'Anturi') + ')';
+        } else if (btStatus === 'connecting') {
+          el.btConnectBtn.classList.add('connecting');
+          el.btIconWrap.style.color = '#d4d4d8';
+          el.btBtnText.textContent = 'Yhdistetään sykeanturiin...';
+        } else {
+          el.btIconWrap.style.color = '#000000';
+          el.btBtnText.textContent = 'Yhdistä sykeanturi (Bluetooth)';
+        }
+      }
+
+      // Modal Helpers
+      function validateDraft(b) {
+        if (!Number.isFinite(b.z1Max) || !Number.isFinite(b.z2Max) || !Number.isFinite(b.z3Max) || !Number.isFinite(b.z4Max) || !Number.isFinite(b.z5Max)) {
+          return 'Syötä kelvollinen sykelukema jokaiselle alueelle.';
+        }
+        if (b.z1Max < 60) return 'Alueen 1 ylärajan tulee olla vähintään 60 BPM.';
+        if (!(b.z1Max < b.z2Max && b.z2Max < b.z3Max && b.z3Max < b.z4Max && b.z4Max < b.z5Max)) {
+          return 'Jokaisen alueen ylärajan tulee olla suurempi kuin edellisen alueen yläraja.';
+        }
+        if (b.z5Max > 240) return 'Alueen 5 yläraja voi olla enintään 240 BPM.';
+        return null;
+      }
+
+      function renderModal() {
+        if (!draft) return;
+        el.maxHrInput.value = draft.maxHr ? String(draft.maxHr) : '';
+
+        var listHtml = '';
+        for (var i = 0; i < ZONE_IDS.length; i++) {
+          var zId = ZONE_IDS[i];
+          var zm = ZONE_META[zId];
+          var key = 'z' + zId + 'Max';
+          var upper = draft.bounds[key];
+          var r = getZoneRange(zId, draft.bounds);
+          var rText = zId === 1 ? '< ' + (upper + 1) + ' bpm' : r.min + '–' + upper + ' bpm';
+          listHtml +=
+            '<div class="zone-edit-row">' +
+              '<div class="zone-edit-left">' +
+                '<span class="zone-swatch" style="background-color:' + zm.color + '" aria-hidden="true"></span>' +
+                '<div style="min-width:0">' +
+                  '<div class="zone-edit-name">' + zm.short + ' · ' + zm.name + '</div>' +
+                  '<div class="zone-edit-range tabular">Alue: ' + rText + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="zone-edit-right">' +
+                '<label for="zoneInput' + zId + '">Yläraja</label>' +
+                '<input id="zoneInput' + zId + '" data-zone="' + zId + '" type="number" inputmode="numeric" min="60" max="240" value="' + (upper || '') + '" class="zone-input tabular" style="border-color:' + zm.color + '" />' +
+              '</div>' +
+            '</div>';
+        }
+        el.zoneEditList.innerHTML = listHtml;
+
+        // Attach input listeners
+        var inputs = el.zoneEditList.querySelectorAll('.zone-input');
+        inputs.forEach(function (inp) {
+          inp.addEventListener('input', function (e) {
+            var z = Number(e.target.getAttribute('data-zone'));
+            var val = parseInt(e.target.value, 10);
+            var num = isNaN(val) ? 0 : val;
+            draft.bounds['z' + z + 'Max'] = num;
+            if (z === 5 && num >= 120 && num <= 230) {
+              draft.maxHr = num;
+              el.maxHrInput.value = String(num);
+            }
+            updateDraftRangesAndValidation();
+          });
+        });
+
+        updateDraftRangesAndValidation();
+
+        el.modalSoundToggle.textContent = draft.soundEnabled ? 'Päällä' : 'Pois';
+        if (draft.soundEnabled) el.modalSoundToggle.classList.add('on');
+        else el.modalSoundToggle.classList.remove('on');
+
+        var intBtns = el.intervalGroup.querySelectorAll('.interval-btn');
+        intBtns.forEach(function (btn) {
+          var sec = Number(btn.getAttribute('data-sec'));
+          if (sec === draft.alertIntervalSec) btn.classList.add('active');
+          else btn.classList.remove('active');
+        });
+
+        el.modalSimToggle.textContent = isSimulating ? 'Käynnissä' : 'Käynnistä';
+        if (isSimulating) el.modalSimToggle.classList.add('sim-on');
+        else el.modalSimToggle.classList.remove('sim-on');
+
+        renderModalInstall();
+      }
+
+      function renderModalInstall() {
+        if (isInstalled) {
+          el.modalInstallSub.textContent = 'Sovellus on asennettu ja käynnissä itsenäisessä tilassa.';
+          el.modalInstallBtn.textContent = 'Asennettu';
+          el.modalInstallBtn.disabled = true;
+          el.modalInstallBtn.classList.remove('sim-on');
+        } else if (deferredPrompt !== null) {
+          el.modalInstallSub.textContent = 'Asenna aloitusnäytölle nopeaa käyttöä ja offline-toimintaa varten.';
+          el.modalInstallBtn.textContent = 'Asenna';
+          el.modalInstallBtn.disabled = false;
+          el.modalInstallBtn.classList.add('sim-on');
+        } else if (isIOS) {
+          el.modalInstallSub.textContent = 'Safarissa: napauta Jaa ja valitse Lisää Koti-valikkoon.';
+          el.modalInstallBtn.textContent = 'Ohje';
+          el.modalInstallBtn.disabled = false;
+          el.modalInstallBtn.classList.add('sim-on');
+        } else {
+          el.modalInstallSub.textContent = 'Avaa sivu omassa selainikkunassa ja valitse selaimen valikosta Asenna.';
+          el.modalInstallBtn.textContent = 'Ohje';
+          el.modalInstallBtn.disabled = true;
+          el.modalInstallBtn.classList.remove('sim-on');
+        }
+      }
+
+      function updateDraftRangesAndValidation() {
+        var rows = el.zoneEditList.querySelectorAll('.zone-edit-row');
+        for (var i = 0; i < ZONE_IDS.length; i++) {
+          var zId = ZONE_IDS[i];
+          var upper = draft.bounds['z' + zId + 'Max'];
+          var r = getZoneRange(zId, draft.bounds);
+          var rangeEl = rows[i] && rows[i].querySelector('.zone-edit-range');
+          if (rangeEl) {
+            rangeEl.textContent = 'Alue: ' + (zId === 1 ? '< ' + (upper + 1) + ' bpm' : r.min + '–' + upper + ' bpm');
+          }
+        }
+        var err = validateDraft(draft.bounds);
+        if (err) {
+          el.validationError.textContent = err;
+          el.validationError.classList.remove('hidden');
+          el.saveSettingsBtn.disabled = true;
+        } else {
+          el.validationError.classList.add('hidden');
+          el.saveSettingsBtn.disabled = false;
+        }
+      }
+
+      function openModal() {
+        draft = JSON.parse(JSON.stringify(settings));
+        el.settingsModal.classList.remove('hidden');
+        renderModal();
+      }
+
+      function closeModal() {
+        el.settingsModal.classList.add('hidden');
+        draft = null;
+      }
+
+      // Event Listeners
+      el.soundToggleBtn.addEventListener('click', function () {
+        ensureAudio();
+        settings.soundEnabled = !settings.soundEnabled;
+        saveSettings(settings);
+        if (settings.soundEnabled) playConfirm();
+        renderAll();
+      });
+
+      el.openSettingsBtn.addEventListener('click', function () {
+        ensureAudio();
+        openModal();
+      });
+
+      el.closeSettingsBtn.addEventListener('click', closeModal);
+
+      el.errorCloseBtn.addEventListener('click', function () {
+        btError = null;
+        renderAll();
+      });
+
+      el.targetDecBtn.addEventListener('click', function () {
+        ensureAudio();
+        var curr = targetZone === null ? 0 : targetZone;
+        var next = Math.max(0, curr - 1);
+        targetZone = next === 0 ? null : next;
+        saveTargetZone(targetZone);
+        renderAll();
+      });
+
+      el.targetIncBtn.addEventListener('click', function () {
+        ensureAudio();
+        var curr = targetZone === null ? 0 : targetZone;
+        var next = Math.min(5, curr + 1);
+        targetZone = next === 0 ? null : next;
+        saveTargetZone(targetZone);
+        renderAll();
+      });
+
+      el.btConnectBtn.addEventListener('click', function () {
+        ensureAudio();
+        requestWakeLock();
+        if (isSimulating) isSimulating = false;
+        if (btStatus === 'connected') disconnectBt();
+        else if (btStatus === 'disconnected') connectBt();
+      });
+
+      el.simSlider.addEventListener('input', function (e) {
+        simulatedBpm = Number(e.target.value);
+        renderAll();
+      });
+
+      el.simCloseBtn.addEventListener('click', function () {
+        isSimulating = false;
+        renderAll();
+      });
+
+      // Modal Events
+      el.maxHrDecBtn.addEventListener('click', function () {
+        draft.maxHr = Math.max(120, (draft.maxHr || 190) - 1);
+        el.maxHrInput.value = String(draft.maxHr);
+      });
+
+      el.maxHrIncBtn.addEventListener('click', function () {
+        draft.maxHr = Math.min(230, (draft.maxHr || 190) + 1);
+        el.maxHrInput.value = String(draft.maxHr);
+      });
+
+      el.maxHrInput.addEventListener('input', function (e) {
+        var v = parseInt(e.target.value, 10);
+        draft.maxHr = isNaN(v) ? 0 : v;
+      });
+
+      el.recalcBtn.addEventListener('click', function () {
+        var safe = Math.max(120, Math.min(230, Math.round(draft.maxHr || 190)));
+        draft.maxHr = safe;
+        draft.bounds = calcBoundsFromMax(safe);
+        renderModal();
+      });
+
+      el.modalSoundToggle.addEventListener('click', function () {
+        ensureAudio();
+        draft.soundEnabled = !draft.soundEnabled;
+        renderModal();
+      });
+
+      el.intervalGroup.addEventListener('click', function (e) {
+        var btn = e.target.closest('.interval-btn');
+        if (!btn) return;
+        draft.alertIntervalSec = Number(btn.getAttribute('data-sec'));
+        renderModal();
+      });
+
+      el.testLowBtn.addEventListener('click', function () {
+        ensureAudio();
+        playTooLow();
+      });
+
+      el.testHighBtn.addEventListener('click', function () {
+        ensureAudio();
+        playTooHigh();
+      });
+
+      el.modalSimToggle.addEventListener('click', function () {
+        ensureAudio();
+        isSimulating = !isSimulating;
+        renderModal();
+        renderAll();
+      });
+
+      el.resetSettingsBtn.addEventListener('click', function () {
+        draft = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+        renderModal();
+      });
+
+      el.saveSettingsBtn.addEventListener('click', function () {
+        if (!draft || validateDraft(draft.bounds)) return;
+        ensureAudio();
+        settings = {
+          maxHr: draft.bounds.z5Max,
+          bounds: Object.assign({}, draft.bounds),
+          soundEnabled: draft.soundEnabled,
+          alertIntervalSec: draft.alertIntervalSec
+        };
+        saveSettings(settings);
+        closeModal();
+        renderAll();
+      });
+
+      // Initial render
+      function triggerInstall() {
+        if (isInstalled) return;
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.then(function (res) {
+            if (res && res.outcome === 'accepted') {
+              isInstalled = true;
+              deferredPrompt = null;
+              renderTopBar();
+              if (draft) renderModalInstall();
+            }
+          }).catch(function () {});
+        } else if (isIOS) {
+          el.iosGuideModal.classList.remove('hidden');
+        }
+      }
+
+      el.installBtn.addEventListener('click', triggerInstall);
+      el.modalInstallBtn.addEventListener('click', triggerInstall);
+      el.closeIosGuideBtn.addEventListener('click', function () {
+        el.iosGuideModal.classList.add('hidden');
+      });
+      el.iosGuideOkBtn.addEventListener('click', function () {
+        el.iosGuideModal.classList.add('hidden');
+      });
+
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        renderTopBar();
+        if (draft) renderModalInstall();
+      });
+
+      window.addEventListener('appinstalled', function () {
+        isInstalled = true;
+        deferredPrompt = null;
+        renderTopBar();
+        if (draft) renderModalInstall();
+      });
+
+      window.addEventListener('online', function () {
+        isOnline = true;
+        renderTopBar();
+      });
+
+      window.addEventListener('offline', function () {
+        isOnline = false;
+        renderTopBar();
+      });
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {
+            navigator.serviceWorker.register('/dev-sw.js?dev-sw', { type: 'module', scope: '/' }).catch(function () {});
+          });
+        });
+      }
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
