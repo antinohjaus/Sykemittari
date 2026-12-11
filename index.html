@@ -421,16 +421,26 @@
     }
 
     .zone-chip {
+      min-height: 54px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 6px 4px;
+      padding: 8px 4px;
       border-radius: 10px;
       border: 2px solid #3f3f46;
       background-color: #09090b;
-      opacity: 0.45;
-      transition: transform 150ms ease, opacity 150ms ease, background-color 150ms ease;
+      opacity: 0.48;
+      transition: transform 150ms ease, opacity 150ms ease, background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .zone-chip:active {
+      transform: scale(0.95);
+    }
+
+    .zone-chip.is-target {
+      opacity: 0.92;
+      border-width: 3px;
     }
 
     .zone-chip.active {
@@ -441,7 +451,7 @@
 
     .zone-chip-id {
       font-family: var(--font-display);
-      font-size: 15px;
+      font-size: 16px;
       font-weight: 900;
       line-height: 1;
     }
@@ -449,8 +459,15 @@
     .zone-chip-range {
       font-size: 11px;
       font-weight: 800;
-      margin-top: 2px;
+      margin-top: 3px;
       line-height: 1.1;
+    }
+
+    .zones-hint {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: #71717a;
     }
 
     /* Simulator Box */
@@ -1065,7 +1082,8 @@
           </div>
         </div>
 
-        <div id="zonesStrip" class="zones-strip"></div>
+        <div id="zonesStrip" class="zones-strip" role="group" aria-label="Valitse yksi tai useampi tavoitealue"></div>
+        <div class="zones-hint">Napauta Z1–Z5 valitaksesi yhden tai useamman tavoitealueen</div>
       </section>
 
       <!-- Simulator Box (only visible when toggled in Settings) -->
@@ -1083,14 +1101,14 @@
 
     <!-- Bottom Handlebar Controls -->
     <footer class="bottom-deck">
-      <div class="target-control" role="group" aria-label="Tavoitealueen valinta">
-        <button id="targetDecBtn" type="button" class="step-btn" aria-label="Pienennä tavoitealuetta">−</button>
+      <div class="target-control" role="group" aria-label="Tavoitealueiden valinta">
+        <button id="targetDecBtn" type="button" class="step-btn" aria-label="Vähennä tai laske tavoitealuetta">−</button>
         <div class="target-info">
-          <div class="target-caption">Tavoitealue</div>
+          <div id="targetCaption" class="target-caption">Tavoitealue</div>
           <div id="targetValueText" class="target-value">Ei tavoitetta</div>
           <div id="targetRangeText" class="target-sub tabular hidden"></div>
         </div>
-        <button id="targetIncBtn" type="button" class="step-btn" aria-label="Suurenna tavoitealuetta">+</button>
+        <button id="targetIncBtn" type="button" class="step-btn" aria-label="Lisää tai nosta tavoitealuetta">+</button>
       </div>
 
       <button id="btConnectBtn" type="button" class="bt-btn">
@@ -1287,22 +1305,74 @@
         try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) {}
       }
 
-      function loadTargetZone() {
+      function normalizeZones(arr) {
+        if (!Array.isArray(arr)) return [];
+        var seen = {};
+        var out = [];
+        for (var i = 0; i < arr.length; i++) {
+          var n = Number(arr[i]);
+          if (n >= 1 && n <= 5 && !seen[n]) {
+            seen[n] = true;
+            out.push(n);
+          }
+        }
+        out.sort(function (a, b) { return a - b; });
+        return out;
+      }
+
+      function loadTargetZones() {
         try {
           var raw = localStorage.getItem(TARGET_KEY);
-          if (!raw) return null;
-          var n = Number(raw);
-          return n >= 1 && n <= 5 ? n : null;
+          if (!raw) return [];
+          var parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return normalizeZones(parsed);
+          var n = Number(parsed);
+          return n >= 1 && n <= 5 ? [n] : [];
         } catch (e) {
-          return null;
+          return [];
         }
       }
 
-      function saveTargetZone(z) {
+      function saveTargetZones(zones) {
         try {
-          if (z === null) localStorage.removeItem(TARGET_KEY);
-          else localStorage.setItem(TARGET_KEY, String(z));
+          var clean = normalizeZones(zones);
+          if (clean.length === 0) localStorage.removeItem(TARGET_KEY);
+          else localStorage.setItem(TARGET_KEY, JSON.stringify(clean));
         } catch (e) {}
+      }
+
+      function areZonesContiguous(zones) {
+        if (zones.length <= 1) return true;
+        for (var i = 1; i < zones.length; i++) {
+          if (zones[i] !== zones[i - 1] + 1) return false;
+        }
+        return true;
+      }
+
+      function formatTargetLabel(zones) {
+        if (zones.length === 0) return 'Ei tavoitetta';
+        if (zones.length === 1) return 'Alue ' + zones[0];
+        if (areZonesContiguous(zones)) {
+          return 'Alueet ' + zones[0] + '–' + zones[zones.length - 1];
+        }
+        return 'Alueet ' + zones.join(', ');
+      }
+
+      function formatTargetRange(zones, bounds) {
+        if (zones.length === 0) return '';
+        if (areZonesContiguous(zones)) {
+          var first = getZoneRange(zones[0], bounds);
+          var last = getZoneRange(zones[zones.length - 1], bounds);
+          if (zones[0] === 1 && zones.length === 1) return '≤ ' + last.max + ' BPM';
+          if (zones[0] === 1) return '≤ ' + last.max + ' BPM';
+          return first.min + '–' + last.max + ' BPM';
+        }
+        var parts = [];
+        for (var i = 0; i < zones.length; i++) {
+          var r = getZoneRange(zones[i], bounds);
+          parts.push(zones[i] === 1 ? '≤' + r.max : r.min + '–' + r.max);
+        }
+        return parts.join(' & ') + ' BPM';
       }
 
       function getZoneRange(zone, bounds) {
@@ -1328,16 +1398,44 @@
         return Math.max(0, Math.min(100, pct));
       }
 
-      function evaluateTarget(bpm, targetZone, bounds) {
-        if (targetZone === null || bpm === null) return { state: 'none' };
-        var r = getZoneRange(targetZone, bounds);
-        if (targetZone === 1) {
-          if (bpm > r.max) return { state: 'too_high', diff: bpm - r.max, range: r };
-          return { state: 'in_zone', range: r };
+      function evaluateTarget(bpm, targetZones, bounds) {
+        if (!targetZones || targetZones.length === 0 || bpm === null) return { state: 'none' };
+        var activeZ = getActiveZone(bpm, bounds);
+        var label = formatTargetLabel(targetZones);
+        var rangeText = formatTargetRange(targetZones, bounds);
+
+        if (targetZones.indexOf(activeZ) !== -1) {
+          return { state: 'in_zone', label: label, rangeText: rangeText };
         }
-        if (bpm < r.min) return { state: 'too_low', diff: r.min - bpm, range: r };
-        if (targetZone < 5 && bpm > r.max) return { state: 'too_high', diff: bpm - r.max, range: r };
-        return { state: 'in_zone', range: r };
+
+        // Find nearest boundary among selected target zones
+        var bestDir = null;
+        var bestDiff = Infinity;
+        for (var i = 0; i < targetZones.length; i++) {
+          var z = targetZones[i];
+          var r = getZoneRange(z, bounds);
+          if (z > 1 && bpm < r.min) {
+            var dLow = r.min - bpm;
+            if (dLow < bestDiff) {
+              bestDiff = dLow;
+              bestDir = 'too_low';
+            }
+          } else if (z < 5 && bpm > r.max) {
+            var dHigh = bpm - r.max;
+            if (dHigh < bestDiff) {
+              bestDiff = dHigh;
+              bestDir = 'too_high';
+            }
+          }
+        }
+
+        if (bestDir === 'too_low') {
+          return { state: 'too_low', diff: bestDiff, label: label, rangeText: rangeText };
+        }
+        if (bestDir === 'too_high') {
+          return { state: 'too_high', diff: bestDiff, label: label, rangeText: rangeText };
+        }
+        return { state: 'in_zone', label: label, rangeText: rangeText };
       }
 
       // Web Audio API
@@ -1387,7 +1485,7 @@
 
       // App State
       var settings = loadSettings();
-      var targetZone = loadTargetZone();
+      var targetZones = loadTargetZones();
       var isSimulating = false;
       var simulatedBpm = 134;
 
@@ -1451,6 +1549,7 @@
         simCloseBtn: document.getElementById('simCloseBtn'),
         targetDecBtn: document.getElementById('targetDecBtn'),
         targetIncBtn: document.getElementById('targetIncBtn'),
+        targetCaption: document.getElementById('targetCaption'),
         targetValueText: document.getElementById('targetValueText'),
         targetRangeText: document.getElementById('targetRangeText'),
         btConnectBtn: document.getElementById('btConnectBtn'),
@@ -1703,7 +1802,7 @@
         var meta = activeZ ? ZONE_META[activeZ] : null;
         var activeRange = activeZ ? getZoneRange(activeZ, settings.bounds) : null;
         var pct = hasReading && activeZ ? getZoneProgress(bpm, activeZ, settings.bounds) : 0;
-        var targetStatus = evaluateTarget(bpm, targetZone, settings.bounds);
+        var targetStatus = evaluateTarget(bpm, targetZones, settings.bounds);
 
         renderTopBar();
 
@@ -1740,7 +1839,7 @@
         }
 
         // Target Alert
-        if (targetZone !== null && hasReading && targetStatus.state !== 'none') {
+        if (targetZones.length > 0 && hasReading && targetStatus.state !== 'none') {
           el.targetAlertWrap.classList.remove('hidden');
           if (targetStatus.state === 'too_low') {
             el.targetAlertWrap.innerHTML =
@@ -1748,7 +1847,7 @@
                 SVG_ARROW_UP +
                 '<div style="text-align:left">' +
                   '<div class="target-alert-title">NOSTA SYKETTÄ (+' + targetStatus.diff + ' BPM)</div>' +
-                  '<div class="target-alert-sub">Tavoite: Alue ' + targetZone + ' (' + targetStatus.range.min + '–' + targetStatus.range.max + ' BPM)</div>' +
+                  '<div class="target-alert-sub">Tavoite: ' + targetStatus.label + ' (' + targetStatus.rangeText + ')</div>' +
                 '</div>' +
               '</div>';
           } else if (targetStatus.state === 'too_high') {
@@ -1757,14 +1856,14 @@
                 SVG_ARROW_DOWN +
                 '<div style="text-align:left">' +
                   '<div class="target-alert-title">LASKE SYKETTÄ (−' + targetStatus.diff + ' BPM)</div>' +
-                  '<div class="target-alert-sub">Tavoite: Alue ' + targetZone + ' (' + targetStatus.range.min + '–' + targetStatus.range.max + ' BPM)</div>' +
+                  '<div class="target-alert-sub">Tavoite: ' + targetStatus.label + ' (' + targetStatus.rangeText + ')</div>' +
                 '</div>' +
               '</div>';
           } else {
             el.targetAlertWrap.innerHTML =
               '<div class="target-in-zone">' +
                 SVG_CHECK +
-                '<span>Tavoitealueella: Alue ' + targetZone + ' (' + targetStatus.range.min + '–' + targetStatus.range.max + ' BPM)</span>' +
+                '<span>Tavoitealueella: ' + targetStatus.label + ' (' + targetStatus.rangeText + ')</span>' +
               '</div>';
           }
         } else {
@@ -1791,25 +1890,38 @@
           el.gaugeNeedle.classList.add('hidden');
         }
 
-        // 5-Zone Strip
-        var stripHtml = '';
-        for (var i = 0; i < ZONE_IDS.length; i++) {
-          var zId = ZONE_IDS[i];
+        // 5-Zone Interactive Strip (preserve buttons for responsive tapping)
+        if (el.zonesStrip.children.length !== 5) {
+          var stripHtml = '';
+          for (var i = 0; i < ZONE_IDS.length; i++) {
+            var zBtnId = ZONE_IDS[i];
+            stripHtml +=
+              '<button type="button" class="zone-chip" data-zone="' + zBtnId + '" aria-pressed="false">' +
+                '<span class="zone-chip-id"></span>' +
+                '<span class="zone-chip-range tabular"></span>' +
+              '</button>';
+          }
+          el.zonesStrip.innerHTML = stripHtml;
+        }
+        var zoneBtns = el.zonesStrip.children;
+        for (var j = 0; j < ZONE_IDS.length; j++) {
+          var zId = ZONE_IDS[j];
           var zm = ZONE_META[zId];
           var zr = getZoneRange(zId, settings.bounds);
           var isCurr = activeZ === zId;
-          var isTarg = targetZone === zId;
-          var bg = isCurr ? zm.color : '#09090b';
-          var borderCol = isTarg ? '#ffffff' : zm.color;
-          var textCol = isCurr ? '#000000' : '#ffffff';
-          var rangeStr = zId === 1 ? '≤' + zr.max : zr.min + '–' + zr.max;
-          stripHtml +=
-            '<div class="zone-chip' + (isCurr ? ' active' : '') + '" style="background-color:' + bg + ';border-color:' + borderCol + ';color:' + textCol + ';">' +
-              '<span class="zone-chip-id">Z' + zId + (isTarg ? ' ★' : '') + '</span>' +
-              '<span class="zone-chip-range tabular">' + rangeStr + '</span>' +
-            '</div>';
+          var isTarg = targetZones.indexOf(zId) !== -1;
+          var btn = zoneBtns[j];
+          btn.classList.toggle('active', isCurr);
+          btn.classList.toggle('is-target', isTarg);
+          btn.setAttribute('aria-pressed', String(isTarg));
+          btn.style.backgroundColor = isCurr ? zm.color : '#09090b';
+          btn.style.borderColor = isTarg ? '#ffffff' : zm.color;
+          btn.style.color = isCurr ? '#000000' : '#ffffff';
+          var idSpan = btn.querySelector('.zone-chip-id');
+          var rangeSpan = btn.querySelector('.zone-chip-range');
+          idSpan.textContent = 'Z' + zId + (isTarg ? ' ★' : '');
+          rangeSpan.textContent = zId === 1 ? '≤' + zr.max : zr.min + '–' + zr.max;
         }
-        el.zonesStrip.innerHTML = stripHtml;
 
         // Simulator
         if (isSimulating) {
@@ -1822,13 +1934,16 @@
         }
 
         // Target Control
-        el.targetDecBtn.disabled = targetZone === null;
-        el.targetIncBtn.disabled = targetZone === 5;
-        if (targetZone !== null) {
-          var tr = getZoneRange(targetZone, settings.bounds);
-          el.targetValueText.textContent = 'Alue ' + targetZone;
-          el.targetValueText.style.color = ZONE_META[targetZone].color;
-          el.targetRangeText.textContent = targetZone === 1 ? '≤ ' + tr.max + ' BPM' : tr.min + '–' + tr.max + ' BPM';
+        el.targetDecBtn.disabled = targetZones.length === 0;
+        el.targetIncBtn.disabled = targetZones.length > 0 && targetZones[targetZones.length - 1] === 5;
+        el.targetCaption.textContent = targetZones.length > 1 ? 'Tavoitealueet' : 'Tavoitealue';
+        if (targetZones.length > 0) {
+          el.targetValueText.textContent = formatTargetLabel(targetZones);
+          var displayColor = activeZ && targetZones.indexOf(activeZ) !== -1
+            ? ZONE_META[activeZ].color
+            : ZONE_META[targetZones[0]].color;
+          el.targetValueText.style.color = displayColor;
+          el.targetRangeText.textContent = formatTargetRange(targetZones, settings.bounds);
           el.targetRangeText.classList.remove('hidden');
         } else {
           el.targetValueText.textContent = 'Ei tavoitetta';
@@ -2010,21 +2125,47 @@
         renderAll();
       });
 
+      el.zonesStrip.addEventListener('click', function (e) {
+        var btn = e.target.closest('.zone-chip');
+        if (!btn) return;
+        ensureAudio();
+        var zId = Number(btn.getAttribute('data-zone'));
+        if (zId < 1 || zId > 5) return;
+        var idx = targetZones.indexOf(zId);
+        if (idx === -1) {
+          targetZones = normalizeZones(targetZones.concat([zId]));
+        } else {
+          targetZones = targetZones.filter(function (z) { return z !== zId; });
+        }
+        saveTargetZones(targetZones);
+        renderAll();
+      });
+
       el.targetDecBtn.addEventListener('click', function () {
         ensureAudio();
-        var curr = targetZone === null ? 0 : targetZone;
-        var next = Math.max(0, curr - 1);
-        targetZone = next === 0 ? null : next;
-        saveTargetZone(targetZone);
+        if (targetZones.length === 0) return;
+        if (targetZones.length === 1) {
+          var curr = targetZones[0];
+          targetZones = curr > 1 ? [curr - 1] : [];
+        } else {
+          targetZones = targetZones.slice(0, -1);
+        }
+        saveTargetZones(targetZones);
         renderAll();
       });
 
       el.targetIncBtn.addEventListener('click', function () {
         ensureAudio();
-        var curr = targetZone === null ? 0 : targetZone;
-        var next = Math.min(5, curr + 1);
-        targetZone = next === 0 ? null : next;
-        saveTargetZone(targetZone);
+        if (targetZones.length === 0) {
+          targetZones = [1];
+        } else if (targetZones.length === 1) {
+          var curr = targetZones[0];
+          if (curr < 5) targetZones = [curr + 1];
+        } else {
+          var highest = targetZones[targetZones.length - 1];
+          if (highest < 5) targetZones = normalizeZones(targetZones.concat([highest + 1]));
+        }
+        saveTargetZones(targetZones);
         renderAll();
       });
 
